@@ -1,0 +1,21 @@
+name: Build cTrader Bot V2
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '6.0.x'
+      - name: Build Algo
+        run: |
+          dotnet new classlib -n CustomGoldScalperPro_v2 -f net6.0
+          cp CustomGoldScalperPro_v2.cs CustomGoldScalperPro_v2/Class1.cs
+          dotnet add CustomGoldScalperPro_v2 package cTrader.Automate
+          dotnet build CustomGoldScalperPro_v2 -c Release
+      - name: Upload Algo File
+        uses: actions/upload-artifact@v4
+        with:
+          name: CustomGoldScalperPro_v2-Algo
+          path: CustomGoldScalperPro_v2/bin/Release/net6.0/*.algo
