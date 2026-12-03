@@ -77,7 +77,7 @@ namespace cAlgo.Robots
         private void OnPosClosed(PositionClosedEventArgs e)
         {
             var p = e.Position;
-            if (p.SymbolName != SymbolName || (p.Label != L1 && p.Label != L2)) return;
+            if (p.Label != L1 && p.Label != L2) return;
             _tot++;
             if (p.NetProfit > 0.05) { _win++; _seqLoss = 0; }
             else if (p.NetProfit < -0.05)
@@ -95,13 +95,13 @@ namespace cAlgo.Robots
             ManagePositions();
             if (Account.Balance - _startBal >= DailyTarget)
             {
-                if (!_doneToday) { _doneToday = true; foreach (var p in Positions.FindAll("", SymbolName).Where(x => x.Label == L1 || x.Label == L2)) ClosePosition(p); }
+                if (!_doneToday) { _doneToday = true; foreach (var p in Positions.Where(x => x.Label == L1 || x.Label == L2).ToArray()) ClosePosition(p); }
                 return;
             }
             if (Time.Hour < StartHour || Time.Hour >= EndHour || Time < _coolEnd) return;
             if ((Symbol.Spread / Symbol.PipSize) > MaxSpread || (Time - _lastTime).TotalSeconds < 2) return;
 
-            var active = Positions.FindAll("", SymbolName).Where(p => p.Label == L1 || p.Label == L2).ToArray();
+            var active = Positions.Where(p => p.Label == L1 || p.Label == L2).ToArray();
             if (active.Length == 0)
             {
                 _revOpen = false; _be1 = false; _be2 = false;
@@ -111,8 +111,8 @@ namespace cAlgo.Robots
 
         private void ManagePositions()
         {
-            var p1 = Positions.Find(L1, SymbolName);
-            var p2 = Positions.Find(L2, SymbolName);
+            var p1 = Positions.FirstOrDefault(p => p.Label == L1);
+            var p2 = Positions.FirstOrDefault(p => p.Label == L2);
 
             if (p1 != null && p2 != null && (p1.NetProfit + p2.NetProfit >= BasketTP))
             {
@@ -130,8 +130,8 @@ namespace cAlgo.Robots
                 if (!_revOpen && p2 == null && p1.NetProfit <= -ReverseTrigger)
                 {
                     double pr = Symbol.Bid, e1 = _ema1.Result.LastValue, r = _rsi1.Result.LastValue;
-                    bool revBuy = (p1.TradeType == TradeType.Sell) && (pr > e1) && (r > 53);
-                    bool revSell = (p1.TradeType == TradeType.Buy) && (pr < e1) && (r < 47);
+                    bool revBuy = (p1.TradeType == TradeType.Sell) && (pr > e1) && (r > 52);
+                    bool revSell = (p1.TradeType == TradeType.Buy) && (pr < e1) && (r < 48);
                     if (revBuy || revSell)
                     {
                         var res = ExecuteMarketOrder(revBuy ? TradeType.Buy : TradeType.Sell, SymbolName, Symbol.QuantityToVolumeInUnits(ReverseLots), L2);
